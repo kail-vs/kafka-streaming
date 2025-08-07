@@ -1,0 +1,33 @@
+# Byte-compiled / dependency files
+__pycache__/
+*.py[cod]
+*.egg
+*.egg-info/
+dist/
+build/
+
+# Docker-specific
+*.log
+*.pid
+*.seed
+*.bak
+*.swp
+
+# Environment
+.env
+.env.*
+
+# VSCode config
+.vscode/
+
+# Python virtual environments
+venv/
+env/
+
+# Docker volumes / bind-mounts (if used)
+data/
+tmp/
+
+# OS-specific
+.DS_Store
+Thumbs.db

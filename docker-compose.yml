@@ -1,0 +1,96 @@
+
+services:
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.5.0
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+
+  kafka:
+    image: confluentinc/cp-kafka:7.5.0
+    ports:
+      - "9092:9092"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+    healthcheck:
+      test: ["CMD", "bash", "-c", "kafka-topics --bootstrap-server localhost:9092 --list || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+  
+  kafka-ui:
+    image: provectuslabs/kafka-ui:latest
+    ports:
+      - "8080:8080"
+    environment:
+      - KAFKA_CLUSTERS_0_NAME=local
+      - KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS=kafka:9092
+    depends_on:
+      - kafka
+
+  kafka-init:
+    image: confluentinc/cp-kafka:7.5.0
+    depends_on:
+      - kafka
+    entrypoint: [ "/bin/sh", "-c" ]
+    command: |
+      "
+      # Wait for Kafka
+      sleep 10;
+
+      # Create topics with multiple partitions
+      kafka-topics --create --topic ride-requested --partitions 3 --replication-factor 1 --if-not-exists --bootstrap-server kafka:9092;
+      kafka-topics --create --topic ride-accepted --partitions 2 --replication-factor 1 --if-not-exists --bootstrap-server kafka:9092;
+      kafka-topics --create --topic geo-location --partitions 4 --replication-factor 1 --if-not-exists --bootstrap-server kafka:9092;
+
+      echo 'Topics created'
+      "
+
+
+  producer:
+    build:
+      context: .
+      dockerfile: producer/Dockerfile 
+    depends_on:
+      kafka:
+        condition: service_healthy
+
+  matcher_1:
+    build:
+      context: .
+      dockerfile: consumers/Dockerfile
+    command: python consumer_matcher.py
+    depends_on:
+      kafka:
+        condition: service_healthy
+  
+  matcher_2:
+    build:
+      context: .
+      dockerfile: consumers/Dockerfile
+    command: python consumer_matcher.py
+    depends_on:
+      kafka:
+        condition: service_healthy
+
+  dispatcher:
+    build:
+      context: .
+      dockerfile: consumers/Dockerfile
+    command: python consumer_dispatcher.py
+    depends_on:
+      kafka:
+        condition: service_healthy
+
+  geo_tracker:
+    build:
+      context: .
+      dockerfile: consumers/Dockerfile
+    command: python consumer_geo.py
+    depends_on:
+      kafka:
+        condition: service_healthy
