@@ -1,4 +1,4 @@
-# Real-Time Cryptocurrency Price Tracker using Kafka 🪙⚡
+# Real-Time Cryptocurrency Price Tracker using Kafka
 
 This project demonstrates a real-time data pipeline that fetches live cryptocurrency prices using the CoinGecko API and streams them using Apache Kafka. The pipeline consists of a **Python-based producer**, a **Kafka broker**, and a **Python-based consumer**, all containerized and orchestrated using Docker Compose.
 
