@@ -2,12 +2,12 @@ from kafka import KafkaConsumer
 import json
 
 consumer = KafkaConsumer(
-    'geo-location',
+    'crypto-prices',
     bootstrap_servers='kafka:9092',
-    group_id='geo-tracker-group',
+    group_id='crypto-consumer-group',
     auto_offset_reset='earliest',
     value_deserializer=lambda v: json.loads(v.decode('utf-8'))
 )
 
 for msg in consumer:
-    print("[Geo] Received:", msg.value)
+    print(f"[CryptoConsumer] Received: {msg.value}")

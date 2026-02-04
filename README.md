@@ -1,124 +1,116 @@
-## Kafka Ride Sharing Simulation
+# Real-Time Cryptocurrency Price Tracker using Kafka
 
-A Kafka-based ride-sharing simulation project demonstrating real-time data streaming, consumer coordination, and topic partitioning using **Apache Kafka** with **Docker**.
-
-This project mimics a simplified Uber-like system where ride requests are produced and multiple types of consumers handle different responsibilities (e.g., matching, dispatching, geo-tracking).
-
----
-
-## Features
-
-- Kafka-powered event-driven simulation
-- Dockerized setup using `docker-compose`
-- Multiple Kafka topics (`ride-requested`, `ride-accepted`, `geo-location`)
-- Separate consumers for each topic
-- Load balancing with **consumer groups** and **partitions**
-- Kafka UI for visualizing messages and topic status
+This project demonstrates a real-time data pipeline that fetches live cryptocurrency prices using the CoinGecko API and streams them using Apache Kafka. The pipeline consists of a **Python-based producer**, a **Kafka broker**, and a **Python-based consumer**, all containerized and orchestrated using Docker Compose.
 
 ---
 
 ## Project Structure
 
 ```
-kafka-project/
-│
+.
 ├── docker-compose.yml
-├── producer/
-│   ├── producer.py
-│   └── Dockerfile
-│
-├── consumers/
-│   ├── consumer_matcher.py
-│   ├── consumer_dispatcher.py
-│   ├── consumer_geo.py
-│   └── Dockerfile
-│
 ├── requirements.txt
-└── README.md
+├── README.md
+├── producer/
+│   ├── crypto_producer.py
+│   └── Dockerfile
+└── consumers/
+    ├── crypto_consumer.py
+    └── Dockerfile
 ```
 
 ---
 
-## Technologies Used
+## Services Overview
 
-- **Apache Kafka**
-- **Kafka-Python** (Python Kafka client)
-- **Docker + Docker Compose**
-- **Kafka UI** (browser-based tool for monitoring Kafka clusters)
+### Zookeeper
+Manages Kafka’s distributed coordination.
 
----
+### Kafka
+Handles the streaming data pipeline and messaging between producer and consumer.
 
-## Kafka Components Breakdown
+### Producer
+Fetches live cryptocurrency data every 5 seconds from [CoinGecko](https://www.coingecko.com/en/api) and publishes it to the `crypto-prices` Kafka topic.
 
-| Component      | Description                                                                 |
-|----------------|-----------------------------------------------------------------------------|
-| **Producer**   | Simulates ride-related events and sends them to Kafka topics               |
-| **Consumers**  | Listen to Kafka topics and process data (e.g., matching, dispatching, geo) |
-| **Topics**     | Kafka channels: `ride-requested`, `ride-accepted`, `geo-location`          |
-| **Partitions** | Enable parallelism and scaling across consumer group instances             |
-| **Consumer Groups** | Ensure load is balanced across multiple instances of a consumer script   |
+### Consumer
+Subscribes to the `crypto-prices` topic and logs received messages to the console.
 
 ---
 
-## Setup & Running the Project
+## Updates Made to the Project
 
-### 1. Prerequisites
+### 1. Containerization
+- Added **Dockerfiles** for both producer and consumer.
+- Included a **shared `requirements.txt`** for dependencies.
 
-- Docker & Docker Compose installed
-- Git installed
-- VS Code (optional, but useful)
+### 2. Kafka Health Check
+- Implemented a `healthcheck` for Kafka in `docker-compose.yml`.
+- Ensured `producer` and `consumer` services **wait** for Kafka to be healthy before starting using `depends_on` with `condition: service_healthy`.
 
-### 2. Clone the Repo
+### 3. Code Improvements
+- Producer sends a JSON-formatted message for each coin.
+- Consumer decodes and logs messages using a proper Kafka deserializer.
+
+---
+
+## How to Run the Project
+
+### Step-by-step:
 
 ```bash
-git clone https://github.com/your-username/kafka-project.git
-cd kafka-project
-```
-
-### 3. Start All Services
-
-```bash
+# Clean and rebuild everything
+docker-compose down --volumes --remove-orphans
 docker-compose up --build
 ```
 
-> This will start Zookeeper, Kafka, the producer, and all consumers.
+### View Logs:
 
----
+```bash
+# View producer logs
+docker logs -f kafka-project-producer-1
 
-## Topics & Consumers
-
-| Topic Name       | Description                 | Consumed By              |
-|------------------|-----------------------------|--------------------------|
-| `ride-requested` | Simulated user ride request | `consumer_matcher.py`    |
-| `ride-accepted`  | Ride accepted by driver     | `consumer_dispatcher.py` |
-| `geo-location`   | GPS updates for ride        | `consumer_geo.py`        |
-
----
-
-## Kafka UI
-
-Kafka UI is accessible at:
-
-```
-http://localhost:8080
+# View consumer logs
+docker logs -f kafka-project-crypto_consumer-1
 ```
 
-It lets you monitor:
-
-- Topics and their partitions
-- Number of consumers and consumer groups
-- Message data per topic
+> Replace container names with your actual ones if different.
 
 ---
 
-## Scaling Consumers with Partitions
+## requirements.txt
 
-Simulate load balancing by:
-
-- Creating **multiple partitions** for a topic
-- Running multiple **consumer instances** within the same **consumer group**
-- Kafka automatically distributes partition load among consumers
-
- Tested for `ride-requested` topic with 3 partitions and 2 matcher consumers.
+```txt
+kafka-python
+requests
+```
 
 ---
+
+
+## Troubleshooting
+
+- If you see `NoBrokersAvailable`, ensure Kafka has fully started. The health check setup should already prevent this.
+- Use `docker ps` to check container status.
+- Use `docker-compose logs` for full service logs.
+
+---
+
+## Branch Notes (GitHub Behavior)
+
+- Each branch has its own version of the `README.md`.
+- If you push these changes to a new branch (e.g., `kafka-refactor`), GitHub will show the **updated README only on that branch**.
+- To reflect the new version in your default branch, merge the changes using a pull request.
+
+---
+
+## Credits
+
+- [CoinGecko API](https://www.coingecko.com/en/api)
+- [Kafka-Python](https://github.com/dpkp/kafka-python)
+- [Confluent Kafka Docker Images](https://hub.docker.com/r/confluentinc/cp-kafka)
+
+---
+
+## License
+
+MIT License
